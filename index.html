@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TERRARIUM: Jonli Ekotizim va Bio-Simulyatsiya</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Space Grotesk, Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Space Grotesk', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        abyss: {
+                            950: '#020b0c',
+                            900: '#041618',
+                            800: '#082528',
+                            700: '#0e393d'
+                        },
+                        bio: {
+                            cyan: '#22f2d8',
+                            lime: '#86ff6b',
+                            magenta: '#f45bff',
+                            amber: '#ffc857'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Chuqur Okean va Biolyuminestsent Shaffof Membrana Uslubi */
+        :root {
+            --abyss-deep: #020b0c;
+            --cell-bg: rgba(7, 29, 32, 0.68);
+            --cell-border: rgba(34, 242, 216, 0.24);
+            --glow-cyan: rgba(34, 242, 216, 0.22);
+        }
+
+        * {
+            box-sizing: border-box;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(34, 242, 216, 0.35) #031214;
+        }
+
+        body {
+            background-color: var(--abyss-deep);
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(34, 242, 216, 0.11) 0%, transparent 45%),
+                radial-gradient(circle at 85% 25%, rgba(134, 255, 107, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 50% 90%, rgba(244, 91, 255, 0.09) 0%, transparent 50%),
+                linear-gradient(180deg, #020b0c 0%, #04181a 50%, #02090a 100%);
+            color: #dffaf6;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Suzuvchi Fon Sporalari */
+        #ambient-spores-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Organik Shisha Kapsula (Bio-Membrane Card) */
+        .bio-capsule {
+            background: var(--cell-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--cell-border);
+            border-radius: 28px;
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 rgba(255, 255, 255, 0.12),
+                inset 0 0 28px rgba(34, 242, 216, 0.06);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Nurli Tugmalar */
+        .bio-btn-cyan {
+            background: linear-gradient(135deg, rgba(34, 242, 216, 0.24) 0%, rgba(14, 116, 110, 0.45) 100%);
+            border: 1px solid rgba(34, 242, 216, 0.55);
+            color: #ccfbf6;
+            box-shadow: 0 4px 18px rgba(34, 242, 216, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            transition: all 0.16s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+        .bio-btn-cyan:hover {
+            background: linear-gradient(135deg, rgba(34, 242, 216, 0.38) 0%, rgba(14, 136, 126, 0.62) 100%);
+            box-shadow: 0 6px 24px rgba(34, 242, 216, 0.34);
+            transform: translateY(-1px);
+        }
+        .bio-btn-cyan:active {
+            transform: translateY(1px);
+        }
+
+        .bio-btn-lime {
+            background: linear-gradient(135deg, rgba(134, 255, 107, 0.22) 0%, rgba(34, 120, 48, 0.45) 100%);
+            border: 1px solid rgba(134, 255, 107, 0.55);
+            color: #e6ffdf;
+            box-shadow: 0 4px 16px rgba(134, 255, 107, 0.16);
+            transition: all 0.16s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+        .bio-btn-lime:hover {
+            background: linear-gradient(135deg, rgba(134, 255, 107, 0.36) 0%, rgba(34, 140, 52, 0.6) 100%);
+            transform: translateY(-1px);
+        }
+
+        .bio-btn-magenta {
+            background: linear-gradient(135deg, rgba(244, 91, 255, 0.22) 0%, rgba(120, 28, 130, 0.45) 100%);
+            border: 1px solid rgba(244, 91, 255, 0.55);
+            color: #fde3ff;
+            box-shadow: 0 4px 16px rgba(244, 91, 255, 0.18);
+            transition: all 0.16s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+        .bio-btn-magenta:hover {
+            background: linear-gradient(135deg, rgba(244, 91, 255, 0.38) 0%, rgba(140, 32, 150, 0.62) 100%);
+            transform: translateY(-1px);
+        }
+
+        .bio-btn-ghost {
+            background: rgba(8, 37, 40, 0.65);
+            border: 1px solid rgba(125, 211, 202, 0.24);
+            color: #a9e4de;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+        .bio-btn-ghost:hover {
+            border-color: rgba(34, 242, 216, 0.55);
+            color: #ffffff;
+        }
+
+        /* Organik Slayderlar */
+        input[type="range"].bio-slider {
+            -webkit-appearance: none;
+            background: rgba(4, 22, 24, 0.9);
+            height: 7px;
+            border-radius: 999px;
+            border: 1px solid rgba(34, 242, 216, 0.3);
+        }
+        input[type="range"].bio-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #ffffff, #22f2d8 65%, #0891b2);
+            border: 2px solid #021416;
+            box-shadow: 0 0 12px rgba(34, 242, 216, 0.85);
+            cursor: pointer;
+        }
+
+        /* Spora Musiqiy Tugmalari */
+        .spore-pad {
+            border-radius: 50%;
+            transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+        .spore-pad:hover {
+            transform: scale(1.08);
+        }
+        .spore-pad:active, .spore-pad.active-ring {
+            transform: scale(0.92);
+            filter: brightness(1.45);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 14px rgba(34, 242, 216, 0.35); }
+            50% { box-shadow: 0 0 26px rgba(134, 255, 107, 0.6); }
+        }
+        .live-pulse {
+            animation: pulseGlow 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 sm:p-5 md:p-7 font-sans antialiased">
+
+    <!-- Orqa Fondagi Suzuvchi Spora Zarrachalari -->
+    <canvas id="ambient-spores-canvas"></canvas>
+
+    <!-- Bio-Bildirishnomalar Konteyneri -->
+    <div id="bio-toast-box" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ASOSIY BIO-KAPSULA KONTENERI -->
+    <div class="max-w-7xl mx-auto space-y-7 relative z-10">
+
+        <!-- YUQORI EKOTIZIM BOSHQARUV PANELI -->
+        <header class="bio-capsule p-5 sm:p-6">
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 text-center sm:text-left">
+                    <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#22f2d8]/30 via-[#86ff6b]/20 to-[#f45bff]/30 border border-[#22f2d8]/50 flex items-center justify-center live-pulse shrink-0">
+                        <span class="text-3xl">🧬</span>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs font-mono uppercase tracking-widest text-[#22f2d8]">
+                            <span>ABISSAL BIO-LABORATORIYA v4.2</span>
+                            <span>•</span>
+                            <span class="text-[#86ff6b]">EKOTIZIM BARQAROR</span>
+                        </div>
+                        <h1 class="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight mt-0.5">
+                            TERRARIUM: Jonli Ekotizim va Bio-Simulyatsiya
+                        </h1>
+                    </div>
+                </div>
+
+                <!-- O‘ng Tomon: Ekotizim Holati va Tabiat Ovozlarini Yoqish -->
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <div class="px-4 py-2 rounded-2xl bg-[#04181a]/90 border border-[#22f2d8]/30 text-xs sm:text-sm font-mono flex items-center gap-3">
+                        <span class="flex items-center gap-1.5 text-[#86ff6b]">
+                            <span class="w-2 h-2 rounded-full bg-[#86ff6b] animate-ping"></span>
+                            Jonzotlar: <strong id="header-creature-count">18</strong>
+                        </span>
+                        <span class="text-[#22f2d8]/40">|</span>
+                        <span class="text-[#22f2d8]">O₂: <strong id="header-oxygen-level">98%</strong></span>
+                    </div>
+
+                    <button id="ambient-master-btn" onclick="toggleAmbientAudio()" class="bio-btn-cyan px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center gap-2">
+                        <span id="ambient-master-icon">🔇</span>
+                        <span id="ambient-master-label">Tabiat Tovushlari: O‘chiq</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 1-MODUL: JONLI KOINOT AKVARIUMI (BIOLUMINESCENT ECOSYSTEM CANVAS) -->
+        <section class="bio-capsule p-5 sm:p-6">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+                <div>
+                    <span class="font-mono text-xs tracking-widest text-[#22f2d8] uppercase">01 // AVTONOM BIO-AKVARIUM SIMULYATORI</span>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">1. Jonli Koinot Akvariumi</h2>
+                    <p class="text-sm text-[#a6dcd6]">Nurli meduzalar, plankton galalari va shaffof ilonbaliqlar ozuqa qidiradi, ko‘payadi va kursoringizga javob beradi.</p>
+                </div>
+
+                <!-- Interaktiv Qurollar -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="setAquariumTool('food')" id="aq-tool-food" class="bio-btn-lime px-3.5 py-2 rounded-xl text-xs font-semibold">🟢 Ozuqa Tashlash</button>
+                    <button onclick="setAquariumTool('ripple')" id="aq-tool-ripple" class="bio-btn-cyan px-3.5 py-2 rounded-xl text-xs font-semibold">🌊 Nur To‘lqini</button>
+                    <button onclick="spawnRandomCreature()" class="bio-btn-magenta px-3.5 py-2 rounded-xl text-xs font-semibold">🪼 Yangi Jonzot Qo‘shish</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <!-- Akvarium Kanvasi -->
+                <div class="lg:col-span-9 rounded-2xl border border-[#22f2d8]/35 bg-[#020c0d] overflow-hidden relative h-[350px] sm:h-[400px] shadow-inner">
+                    <canvas id="aquarium-canvas" class="w-full h-full block cursor-crosshair touch-none"></canvas>
+                    <div id="aq-active-hint" class="absolute top-3 left-3 bg-[#031416]/85 backdrop-blur-md border border-[#86ff6b]/40 text-[#86ff6b] px-3 py-1 rounded-full text-xs font-mono">
+                        🟢 Faol rejim: Ekran ichiga bosing — nurli ozuqa tashlaysiz
+                    </div>
+                </div>
+
+                <!-- Harorat, Oqim va Statistika Paneli -->
+                <div class="lg:col-span-3 rounded-2xl bg-[#041719]/80 border border-[#22f2d8]/25 p-4 flex flex-col justify-between space-y-4">
+                    <div class="space-y-4">
+                        <h3 class="font-display text-base font-bold text-[#22f2d8] border-b border-[#22f2d8]/20 pb-2">Muhit Parametrlari</h3>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-mono mb-1.5">
+                                <span>Suv Harorati:</span>
+                                <span id="aq-temp-val" class="text-[#ffc857] font-bold">14°C (Mo‘tadil)</span>
+                            </div>
+                            <input type="range" id="aq-temp-slider" min="2" max="34" value="14" class="bio-slider w-full" oninput="updateAquariumEnv()">
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-xs font-mono mb-1.5">
+                                <span>Oqim Tezligi:</span>
+                                <span id="aq-flow-val" class="text-[#22f2d8] font-bold">1.2 m/s</span>
+                            </div>
+                            <input type="range" id="aq-flow-slider" min="0" max="4" step="0.2" value="1.2" class="bio-slider w-full" oninput="updateAquariumEnv()">
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-[#020d0e] border border-[#22f2d8]/20 space-y-1.5 text-xs font-mono">
+                        <div class="flex justify-between">
+                            <span class="text-[#95cbc5]">🪼 Meduzalar:</span>
+                            <span id="stat-jelly-count" class="text-[#f45bff] font-bold">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-[#95cbc5]">🐟 Nurli Baliqlar:</span>
+                            <span id="stat-eel-count" class="text-[#22f2d8] font-bold">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-[#95cbc5]">✨ Planktonlar:</span>
+                            <span id="stat-plankton-count" class="text-[#86ff6b] font-bold">0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-[#95cbc5]">🟢 Ozuqa zarralari:</span>
+                            <span id="stat-food-count" class="text-white font-bold">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2-QATOR: L-SISTEMA BOTANIKA BOG‘I (CHAP) VA BIO-CHASTOTA SINTEZATORI (O‘NG) -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-7">
+
+            <!-- 2-MODUL: L-SISTEMA BOTANIKA BOG‘I (6 ustun) -->
+            <section class="xl:col-span-6 bio-capsule p-5 sm:p-6 flex flex-col justify-between space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <span class="font-mono text-xs tracking-widest text-[#86ff6b] uppercase">02 // PROTSESSUAL FRAKTAL FLORA</span>
+                        <h2 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">2. L-Sistema Botanika Bog‘i</h2>
+                        <p class="text-xs sm:text-sm text-[#a6dcd6]">Tuproqqa bosing va fraktal daraxtlar, chuqur dengiz marjonlari hamda nurli gullar o‘sishini kuzating.</p>
+                    </div>
+                </div>
+
+                <!-- O'simlik Turini Tanlash Tugmalari -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button onclick="selectPlantSpecies('tree')" id="plant-btn-tree" class="bio-btn-lime py-2 px-2.5 rounded-xl text-xs font-semibold">🌳 Nurli Daraxt</button>
+                    <button onclick="selectPlantSpecies('coral')" id="plant-btn-coral" class="bio-btn-ghost py-2 px-2.5 rounded-xl text-xs font-semibold">🪸 Marjon</button>
+                    <button onclick="selectPlantSpecies('fern')" id="plant-btn-fern" class="bio-btn-ghost py-2 px-2.5 rounded-xl text-xs font-semibold">🌿 Qirqquloq</button>
+                    <button onclick="selectPlantSpecies('alien')" id="plant-btn-alien" class="bio-btn-ghost py-2 px-2.5 rounded-xl text-xs font-semibold">🌺 O‘zga Sayyora Guli</button>
+                </div>
+
+                <!-- Botanika Kanvasi -->
+                <div class="rounded-2xl border border-[#86ff6b]/35 bg-[#020c0d] overflow-hidden relative h-[290px] sm:h-[315px]">
+                    <canvas id="botany-canvas" class="w-full h-full block cursor-pointer touch-none"></canvas>
+                    <div class="absolute top-2.5 left-3 bg-[#031416]/85 px-3 py-1 rounded-full border border-[#86ff6b]/30 text-[11px] font-mono text-[#86ff6b]">
+                        🌱 Urug‘ ekish uchun bog‘ tubiga bosing
+                    </div>
+                </div>
+
+                <!-- O'sish va Shamol Slayderlari hamda Gullash Tugmasi -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>O‘sish Bosqichi:</span>
+                            <span id="botany-growth-label" class="text-[#86ff6b]">100%</span>
+                        </div>
+                        <input type="range" id="botany-growth-slider" min="20" max="100" value="100" class="bio-slider w-full" oninput="document.getElementById('botany-growth-label').textContent = this.value + '%'">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>Shamol / Oqim:</span>
+                            <span id="botany-wind-label" class="text-[#22f2d8]">O‘rtacha</span>
+                        </div>
+                        <input type="range" id="botany-wind-slider" min="0" max="3" step="0.2" value="1" class="bio-slider w-full" oninput="document.getElementById('botany-wind-label').textContent = this.value == 0 ? 'Sokin' : this.value < 1.8 ? 'O‘rtacha' : 'Kuchli'">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <button onclick="triggerGardenBloom()" class="bio-btn-magenta px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                        <span>🌸</span> Gullash (Spora Tarqatish)
+                    </button>
+                    <button onclick="clearBotanyGarden()" class="bio-btn-ghost px-4 py-2 rounded-xl text-xs font-semibold">
+                        🧹 Bog‘ni Tozalash
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3-MODUL: BIO-CHASTOTA VA TABIAT SINTEZATORI (6 ustun) -->
+            <section class="xl:col-span-6 bio-capsule p-5 sm:p-6 flex flex-col justify-between space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <span class="font-mono text-xs tracking-widest text-[#f45bff] uppercase">03 // WEB AUDIO API ORGANIK AKUSTIKA</span>
+                        <h2 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">3. Bio-Chastota va Tabiat Sintezatori</h2>
+                        <p class="text-xs sm:text-sm text-[#a6dcd6]">Nurli spora tugmalarini bosing, tabiat tovushlarini aralashtiring va doiraviy bio-ritmni yoqing.</p>
+                    </div>
+
+                    <button onclick="toggleBioSequencer()" id="seq-play-btn" class="bio-btn-cyan px-3.5 py-2 rounded-xl text-xs font-semibold">
+                        ▶ Bio-Ritmni Yoqish
+                    </button>
+                </div>
+
+                <!-- Jonli Organik To'lqin Vizualizatori -->
+                <div class="rounded-2xl border border-[#22f2d8]/30 bg-[#020c0d] overflow-hidden relative h-[135px]">
+                    <canvas id="audio-blob-canvas" class="w-full h-full block"></canvas>
+                    <div class="absolute bottom-2 right-3 text-[11px] font-mono text-[#22f2d8]/75">432 Hz Pentatonik Bio-Rezonans</div>
+                </div>
+
+                <!-- Interaktiv Nurli Spora Padlari (7 nota) -->
+                <div>
+                    <div class="text-xs font-mono text-[#a6dcd6] mb-2">NURLI SPORA KLAVISHLARI (BOSING YOKI KLAVIATURADA 1-7):</div>
+                    <div class="grid grid-cols-7 gap-2" id="spore-pads-grid">
+                        <!-- JS orqali yaratiladi -->
+                    </div>
+                </div>
+
+                <!-- 4 Kanalli Tabiat Muhiti Mikseri -->
+                <div class="grid grid-cols-2 gap-3 bg-[#041719]/85 p-3.5 rounded-2xl border border-[#22f2d8]/20">
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>🌧 Yomg‘ir tomchilari</span>
+                            <span id="mix-rain-val" class="text-[#22f2d8]">0%</span>
+                        </div>
+                        <input type="range" id="mix-rain" min="0" max="100" value="0" class="bio-slider w-full" oninput="updateAmbientMixer()">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>🌊 Chuqur okean oqimi</span>
+                            <span id="mix-ocean-val" class="text-[#22f2d8]">0%</span>
+                        </div>
+                        <input type="range" id="mix-ocean" min="0" max="100" value="0" class="bio-slider w-full" oninput="updateAmbientMixer()">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>🍃 Shamol shiviri</span>
+                            <span id="mix-wind-val" class="text-[#86ff6b]">0%</span>
+                        </div>
+                        <input type="range" id="mix-wind" min="0" max="100" value="0" class="bio-slider w-full" oninput="updateAmbientMixer()">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>🔔 Kristall qo‘ng‘iroqlar</span>
+                            <span id="mix-chime-val" class="text-[#f45bff]">0%</span>
+                        </div>
+                        <input type="range" id="mix-chime" min="0" max="100" value="0" class="bio-slider w-full" oninput="updateAmbientMixer()">
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 4-MODUL: GENETIK KOD & MUTATSIYA LABORATORIYASI (FULL WIDTH) -->
+        <section class="bio-capsule p-5 sm:p-6">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+                <div>
+                    <span class="font-mono text-xs tracking-widest text-[#22f2d8] uppercase">04 // MIKROSKOPIK HUJAYRA VA DNK MUHANDISLIGI</span>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">4. Genetik Kod & Mutatsiya Laboratoriyasi</h2>
+                    <p class="text-sm text-[#a6dcd6]">4 ta genetik genni sozlab yangi mikroorganizm yarating, unga nom bering va shaxsiy Bio-Katalogga muhrlang.</p>
+                </div>
+
+                <button onclick="randomizeCellGenes()" class="bio-btn-cyan px-4 py-2 rounded-xl text-xs font-semibold self-start lg:self-auto">
+                    🎲 Tasodifiy Mutatsiya
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <!-- Mikroskop Okulyari Kanvasi -->
+                <div class="lg:col-span-5 rounded-2xl border border-[#22f2d8]/40 bg-[#020b0c] h-[300px] relative overflow-hidden flex items-center justify-center shadow-inner">
+                    <canvas id="microscope-canvas" class="w-full h-full block"></canvas>
+                    <div id="dna-code-tag" class="absolute bottom-2.5 left-3 bg-[#031416]/90 border border-[#22f2d8]/30 px-2.5 py-1 rounded-lg text-[11px] font-mono text-[#22f2d8]">
+                        DNK: ATCG-884-BIO
+                    </div>
+                </div>
+
+                <!-- 4 ta Genetik Slayder va Saqlash Formasi -->
+                <div class="lg:col-span-4 space-y-3.5 bg-[#041719]/80 p-4 rounded-2xl border border-[#22f2d8]/25">
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>Membrana Qalinligi:</span>
+                            <span id="gene-membrane-val" class="text-[#22f2d8]">50%</span>
+                        </div>
+                        <input type="range" id="gene-membrane" min="15" max="100" value="50" class="bio-slider w-full" oninput="updateGeneLabels()">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>Yadro Yoritishi (Biolyuminestsensiya):</span>
+                            <span id="gene-glow-val" class="text-[#86ff6b]">70%</span>
+                        </div>
+                        <input type="range" id="gene-glow" min="10" max="100" value="70" class="bio-slider w-full" oninput="updateGeneLabels()">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>Bo‘linish Tezligi (Mitoz):</span>
+                            <span id="gene-mitosis-val" class="text-[#f45bff]">45%</span>
+                        </div>
+                        <input type="range" id="gene-mitosis" min="0" max="100" value="45" class="bio-slider w-full" oninput="updateGeneLabels()">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1">
+                            <span>Simmetriya (Qirralar Soni):</span>
+                            <span id="gene-symmetry-val" class="text-[#ffc857]">6 qirrali</span>
+                        </div>
+                        <input type="range" id="gene-symmetry" min="3" max="12" value="6" class="bio-slider w-full" oninput="updateGeneLabels()">
+                    </div>
+
+                    <div class="pt-2 flex gap-2">
+                        <input type="text" id="species-name-input" placeholder="Yangi tur nomi (masalan: Lumina Astra)" class="flex-1 bg-[#020d0e] border border-[#22f2d8]/40 rounded-xl px-3 py-2 text-xs text-white placeholder-[#689e98] focus:outline-none focus:border-[#22f2d8]">
+                        <button onclick="saveSpeciesToCatalog()" class="bio-btn-lime px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0">💾 Saqlash</button>
+                    </div>
+                </div>
+
+                <!-- Kashf Etilgan Turlar Bio-Katalogi -->
+                <div class="lg:col-span-3 rounded-2xl bg-[#041719]/80 border border-[#22f2d8]/25 p-4 h-[300px] flex flex-col">
+                    <div class="flex items-center justify-between border-b border-[#22f2d8]/20 pb-2 mb-2.5">
+                        <h3 class="font-display text-sm font-bold text-[#86ff6b]">📚 Bio-Katalog</h3>
+                        <span id="catalog-count-badge" class="text-xs font-mono text-[#22f2d8]">0 ta tur</span>
+                    </div>
+                    <div id="bio-catalog-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                        <!-- Saqlangan turlar JS orqali chiqariladi -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5-MODUL: EKOTIZIM KUZATUV JURNALI (FIELD NOTES & SPECIMEN LOG) -->
+        <section class="bio-capsule p-5 sm:p-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+                <div>
+                    <span class="font-mono text-xs tracking-widest text-[#86ff6b] uppercase">05 // TADQIQOTCHI EKSPEDITSIYA QAYDLARI</span>
+                    <h2 class="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">5. Ekotizim Kuzatuv Jurnali</h2>
+                    <p class="text-sm text-[#a6dcd6]">Akvarium, botanika bog‘i va genetik tajribalardagi kuzatuvlaringizni namunalar bo‘yicha qayd etib boring.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="exportJournalLogs()" class="bio-btn-cyan px-3.5 py-2 rounded-xl text-xs font-semibold">📋 Matnni Nusxalash</button>
+                    <button onclick="resetJournalLogs()" class="bio-btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold">↺ Asl Qaydlarga Qaytarish</button>
+                </div>
+            </div>
+
+            <!-- Yangi Kuzatuv Qaydini Qo'shish Formasi -->
+            <form onsubmit="addJournalObservation(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-[#041719]/85 p-4 rounded-2xl border border-[#22f2d8]/25 mb-5">
+                <div class="md:col-span-3">
+                    <select id="log-category-select" class="w-full bg-[#020d0e] border border-[#22f2d8]/40 rounded-xl px-3 py-2.5 text-xs font-semibold text-[#22f2d8] focus:outline-none">
+                        <option value="Flora">🌿 Flora (O‘simliklar)</option>
+                        <option value="Fauna">🪼 Fauna (Jonzotlar)</option>
+                        <option value="Mikroorganizm">🧬 Mikroorganizm</option>
+                        <option value="Anomaliya">✨ Anomaliya</option>
+                    </select>
+                </div>
+                <div class="md:col-span-7">
+                    <input type="text" id="log-note-input" required placeholder="Kuzatuv tafsilotini yozing (masalan: Nurli meduzalar 18°C haroratda tezroq ko‘paydi)..." class="w-full bg-[#020d0e] border border-[#22f2d8]/40 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-[#689e98] focus:outline-none focus:border-[#22f2d8]">
+                </div>
+                <div class="md:col-span-2">
+                    <button type="submit" class="bio-btn-lime w-full h-full py-2.5 rounded-xl text-xs font-bold">+ Qayd Qo‘shish</button>
+                </div>
+            </form>
+
+            <!-- Kategoriya Filtrlari -->
+            <div class="flex flex-wrap items-center gap-2 mb-4" id="journal-filter-bar">
+                <button onclick="setJournalFilter('Barchasi')" class="bio-btn-cyan px-3 py-1.5 rounded-xl text-xs font-semibold">Barchasi</button>
+                <button onclick="setJournalFilter('Flora')" class="bio-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold">🌿 Flora</button>
+                <button onclick="setJournalFilter('Fauna')" class="bio-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold">🪼 Fauna</button>
+                <button onclick="setJournalFilter('Mikroorganizm')" class="bio-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold">🧬 Mikroorganizm</button>
+                <button onclick="setJournalFilter('Anomaliya')" class="bio-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold">✨ Anomaliya</button>
+            </div>
+
+            <!-- Kuzatuv Qaydlari Ro'yxati -->
+            <div id="journal-entries-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- JS orqali chiqariladi -->
+            </div>
+        </section>
+
+        <!-- PASTKI BIO-LABORATORIYA IMZOSI -->
+        <footer class="text-center text-xs font-mono text-[#6ea8a1] py-2">
+            TERRARIUM Bio-Simulyatsiya Tizimi • Barcha kashfiyotlar va kuzatuvlar qurilmangizda saqlanadi
+        </footer>
+    </div>
+
+    <!-- TO‘LIQ INTERAKTIV JAVASCRIPT BIO-DVIGATELI -->
+    <script>
+        /* ==========================================================================
+           0. YORDAMCHI BILDIRISHNOMA VA ORQA FON SPORALARI
+           ========================================================================== */
+        function showBioToast(msg, color = '#22f2d8') {
+            const box = document.getElementById('bio-toast-box');
+            const el = document.createElement('div');
+            el.className = 'bg-[#041a1d]/95 backdrop-blur-md border px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-medium text-white flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0';
+            el.style.borderColor = color;
+            el.innerHTML = `<span style="color:${color}">●</span><span>${msg}</span>`;
+            box.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 2600);
+        }
+
+        // Orqa fondagi suzuvchi biolyuminestsent sporalar
+        const bgCanvas = document.getElementById('ambient-spores-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let bgSpores = [];
+
+        function initBgSpores() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+            bgSpores = Array.from({ length: 42 }, () => ({
+                x: Math.random() * bgCanvas.width,
+                y: Math.random() * bgCanvas.height,
+                r: 1 + Math.random() * 2.4,
+                vx: (Math.random() - 0.5) * 0.35,
+                vy: -0.15 - Math.random() * 0.35,
+                color: ['#22f2d8', '#86ff6b', '#f45bff'][Math.floor(Math.random() * 3)],
+                phase: Math.random() * Math.PI * 2
+            }));
+        }
+
+        function animateBgSpores() {
+            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+            bgSpores.forEach(s => {
+                s.x += s.vx;
+                s.y += s.vy;
+                s.phase += 0.03;
+                if (s.y < -10) s.y = bgCanvas.height + 10;
+                if (s.x < -10) s.x = bgCanvas.width + 10;
+                if (s.x > bgCanvas.width + 10) s.x = -10;
+
+                const alpha = 0.25 + Math.sin(s.phase) * 0.2;
+                bgCtx.beginPath();
+                bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                bgCtx.fillStyle = s.color;
+                bgCtx.globalAlpha = Math.max(0.05, alpha);
+                bgCtx.fill();
+            });
+            bgCtx.globalAlpha = 1;
+            requestAnimationFrame(animateBgSpores);
+        }
+
+        /* ==========================================================================
+           1. JONLI KOINOT AKVARIUMI (AUTONOMOUS BIOLUMINESCENT ECOSYSTEM)
+           ========================================================================== */
+        const aqCanvas = document.getElementById('aquarium-canvas');
+        const aqCtx = aqCanvas.getContext('2d');
+
+        let aqTool = 'food';
+        let creatures = [];
+        let foodPellets = [];
+        let waterRipples = [];
+        let aqPointer = { x: -500, y: -500, active: false };
+
+        function resizeAquariumCanvas() {
+            const rect = aqCanvas.parentElement.getBoundingClientRect();
+            aqCanvas.width = rect.width || 720;
+            aqCanvas.height = rect.height || 380;
+            if (creatures.length === 0) initEcosystemCreatures();
+        }
+
+        function createCreature(type, x, y) {
+            const w = aqCanvas.width || 700;
+            const h = aqCanvas.height || 360;
+            return {
+                type, // 'jelly', 'eel', 'plankton'
+                x: x ?? Math.random() * w,
+                y: y ?? Math.random() * h,
+                vx: (Math.random() - 0.5) * 1.6,
+                vy: (Math.random() - 0.5) * 1.6,
+                energy: 50 + Math.random() * 30,
+                phase: Math.random() * Math.PI * 2,
+                size: type === 'jelly' ? 16 + Math.random() * 6 : type === 'eel' ? 12 + Math.random() * 4 : 4 + Math.random() * 2,
+                hue: type === 'jelly' ? 295 : type === 'eel' ? 174 : 110
+            };
+        }
+
+        function initEcosystemCreatures() {
+            creatures = [];
+            for (let i = 0; i < 4; i++) creatures.push(createCreature('jelly'));
+            for (let i = 0; i < 5; i++) creatures.push(createCreature('eel'));
+            for (let i = 0; i < 10; i++) creatures.push(createCreature('plankton'));
+            updateAquariumStats();
+        }
+
+        function setAquariumTool(tool) {
+            aqTool = tool;
+            const hint = document.getElementById('aq-active-hint');
+            if (tool === 'food') {
+                document.getElementById('aq-tool-food').className = 'bio-btn-lime px-3.5 py-2 rounded-xl text-xs font-semibold';
+                document.getElementById('aq-tool-ripple').className = 'bio-btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold';
+                hint.textContent = '🟢 Faol rejim: Ekran ichiga bosing — nurli ozuqa tashlaysiz';
+                hint.style.color = '#86ff6b';
+            } else {
+                document.getElementById('aq-tool-ripple').className = 'bio-btn-cyan px-3.5 py-2 rounded-xl text-xs font-semibold';
+                document.getElementById('aq-tool-food').className = 'bio-btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold';
+                hint.textContent = '🌊 Faol rejim: Ekran ichiga bosing — nur to‘lqini yaratasiz';
+                hint.style.color = '#22f2d8';
+            }
+        }
+
+        function spawnRandomCreature() {
+            if (creatures.length >= 42) {
+                showBioToast('Akvarium sig‘imi to‘ldi (maksimal 42 jonzot).', '#ffc857');
+                return;
+            }
+            const types = ['jelly', 'eel', 'plankton'];
+            const chosen = types[Math.floor(Math.random() * types.length)];
+            creatures.push(createCreature(chosen, aqCanvas.width * 0.5, aqCanvas.height * 0.5));
+            playBioChime(chosen === 'jelly' ? 528 : chosen === 'eel' ? 432 : 660, 0.14);
+            updateAquariumStats();
+            const names = { jelly: 'Nurli Meduza', eel: 'Shaffof Ilonbaliq', plankton: 'Biolyuminestsent Plankton' };
+            showBioToast(`Yangi ${names[chosen]} ekotizimga qo‘shildi!`, '#f45bff');
+        }
+
+        function updateAquariumEnv() {
+            const temp = parseInt(document.getElementById('aq-temp-slider').value);
+            const flow = parseFloat(document.getElementById('aq-flow-slider').value);
+            const label = temp < 10 ? 'Sovuq' : temp <= 22 ? 'Mo‘tadil' : 'Issiq';
+            document.getElementById('aq-temp-val').textContent = `${temp}°C (${label})`;
+            document.getElementById('aq-flow-val').textContent = `${flow.toFixed(1)} m/s`;
+        }
+
+        function updateAquariumStats() {
+            const jellies = creatures.filter(c => c.type === 'jelly').length;
+            const eels = creatures.filter(c => c.type === 'eel').length;
+            const planktons = creatures.filter(c => c.type === 'plankton').length;
+            document.getElementById('stat-jelly-count').textContent = jellies;
+            document.getElementById('stat-eel-count').textContent = eels;
+            document.getElementById('stat-plankton-count').textContent = planktons;
+            document.getElementById('stat-food-count').textContent = foodPellets.length;
+            document.getElementById('header-creature-count').textContent = creatures.length;
+            document.getElementById('header-oxygen-level').textContent = Math.min(100, 86 + Math.floor(planktons * 0.8)) + '%';
+        }
+
+        aqCanvas.addEventListener('pointerdown', (e) => {
+            const rect = aqCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            if (aqTool === 'food') {
+                for (let i = 0; i < 4; i++) {
+                    foodPellets.push({
+                        x: x + (Math.random() - 0.5) * 26,
+                        y: y + (Math.random() - 0.5) * 26,
+                        vy: 0.35 + Math.random() * 0.3,
+                        r: 3.5
+                    });
+                }
+                playBioChime(648, 0.08);
+                updateAquariumStats();
+            } else {
+                waterRipples.push({ x, y, radius: 6, alpha: 0.9 });
+                playBioChime(324, 0.16);
+                // Yaqin atrofdagi jonzotlarni to'lqin bilan itarish
+                creatures.forEach(c => {
+                    const dx = c.x - x;
+                    const dy = c.y - y;
+                    const dist = Math.hypot(dx, dy) || 1;
+                    if (dist < 160) {
+                        c.vx += (dx / dist) * 3.2;
+                        c.vy += (dy / dist) * 3.2;
+                    }
+                });
+            }
+        });
+
+        aqCanvas.addEventListener('pointermove', (e) => {
+            const rect = aqCanvas.getBoundingClientRect();
+            aqPointer = { x: e.clientX - rect.left, y: e.clientY - rect.top, active: true };
+        });
+        aqCanvas.addEventListener('pointerleave', () => aqPointer.active = false);
+
+        function animateAquariumLoop() {
+            const w = aqCanvas.width;
+            const h = aqCanvas.height;
+
+            // Chuqur suv izi effekti
+            aqCtx.fillStyle = 'rgba(2, 12, 13, 0.34)';
+            aqCtx.fillRect(0, 0, w, h);
+
+            const temp = parseInt(document.getElementById('aq-temp-slider').value);
+            const flow = parseFloat(document.getElementById('aq-flow-slider').value);
+            const speedMult = 0.55 + (temp / 24);
+            const tempHueShift = (temp - 14) * 1.8;
+
+            // 1. Nur to'lqinlari
+            for (let i = waterRipples.length - 1; i >= 0; i--) {
+                const rp = waterRipples[i];
+                rp.radius += 3.2;
+                rp.alpha -= 0.018;
+                if (rp.alpha <= 0) {
+                    waterRipples.splice(i, 1);
+                    continue;
+                }
+                aqCtx.beginPath();
+                aqCtx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+                aqCtx.strokeStyle = `rgba(34, 242, 216, ${rp.alpha})`;
+                aqCtx.lineWidth = 2;
+                aqCtx.stroke();
+            }
+
+            // 2. Ozuqa zarralari
+            for (let i = foodPellets.length - 1; i >= 0; i--) {
+                const f = foodPellets[i];
+                f.y += f.vy;
+                f.x += Math.sin(performance.now() * 0.003 + i) * 0.25 + flow * 0.15;
+                if (f.y > h - 10) f.y = h - 10;
+
+                aqCtx.beginPath();
+                aqCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                aqCtx.fillStyle = '#86ff6b';
+                aqCtx.shadowColor = '#86ff6b';
+                aqCtx.shadowBlur = 10;
+                aqCtx.fill();
+                aqCtx.shadowBlur = 0;
+            }
+
+            // 3. Jonli mavjudotlar harakati va chizilishi
+            for (let i = creatures.length - 1; i >= 0; i--) {
+                const c = creatures[i];
+                c.phase += 0.07 * speedMult;
+
+                // Eng yaqin ozuqani izlash
+                let nearestFood = null;
+                let minDist = 190;
+                foodPellets.forEach((f, fIdx) => {
+                    const d = Math.hypot(f.x - c.x, f.y - c.y);
+                    if (d < minDist) {
+                        minDist = d;
+                        nearestFood = { f, fIdx };
+                    }
+                });
+
+                if (nearestFood) {
+                    const ang = Math.atan2(nearestFood.f.y - c.y, nearestFood.f.x - c.x);
+                    c.vx += Math.cos(ang) * 0.12 * speedMult;
+                    c.vy += Math.sin(ang) * 0.12 * speedMult;
+
+                    // Ozuqani yeyish
+                    if (minDist < c.size + 5) {
+                        foodPellets.splice(nearestFood.fIdx, 1);
+                        c.energy += 28;
+                        updateAquariumStats();
+
+                        // Yetarli energiya to'plasa ko'payadi
+                        if (c.energy >= 115 && creatures.length < 38) {
+                            c.energy = 55;
+                            creatures.push(createCreature(c.type, c.x + 12, c.y + 12));
+                            updateAquariumStats();
+                        }
+                    }
+                } else {
+                    // Tabiiy suzish va suv oqimi
+                    c.vx += (Math.cos(c.phase * 0.5) * 0.04 + flow * 0.025) * speedMult;
+                    c.vy += Math.sin(c.phase * 0.6) * 0.04 * speedMult;
+                }
+
+                // Kursorga muloyim reaksiya
+                if (aqPointer.active) {
+                    const pdx = c.x - aqPointer.x;
+                    const pdy = c.y - aqPointer.y;
+                    const pdist = Math.hypot(pdx, pdy);
+                    if (pdist < 85 && pdist > 1) {
+                        c.vx += (pdx / pdist) * 0.16;
+                        c.vy += (pdy / pdist) * 0.16;
+                    }
+                }
+
+                // Tezlikni cheklash va ishqalanish
+                c.vx *= 0.96;
+                c.vy *= 0.96;
+                c.x += c.vx;
+                c.y += c.vy;
+
+                // Chegaralardan o'tish
+                if (c.x < -20) c.x = w + 20;
+                if (c.x > w + 20) c.x = -20;
+                if (c.y < 15) { c.y = 15; c.vy *= -0.6; }
+                if (c.y > h - 15) { c.y = h - 15; c.vy *= -0.6; }
+
+                const hue = (c.hue + tempHueShift + 360) % 360;
+                drawBioluminescentCreature(aqCtx, c, hue);
+            }
+
+            requestAnimationFrame(animateAquariumLoop);
+        }
+
+        function drawBioluminescentCreature(ctx, c, hue) {
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.shadowColor = `hsl(${hue}, 95%, 62%)`;
+            ctx.shadowBlur = 14;
+
+            if (c.type === 'jelly') {
+                // Pulsatsiyalanuvchi Nurli Meduza
+                const pulse = Math.sin(c.phase) * 3.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, c.size + pulse * 0.4, Math.PI, 0);
+                ctx.bezierCurveTo(c.size, 6, -c.size, 6, -c.size - pulse * 0.4, 0);
+                ctx.fillStyle = `hsla(${hue}, 90%, 60%, 0.45)`;
+                ctx.fill();
+                ctx.strokeStyle = `hsl(${hue}, 100%, 72%)`;
+                ctx.lineWidth = 1.6;
+                ctx.stroke();
+
+                // Paypaslagichlar (Tentacles)
+                for (let t = -2; t <= 2; t++) {
+                    ctx.beginPath();
+                    ctx.moveTo(t * 4.5, 2);
+                    const wave = Math.sin(c.phase + t) * 5;
+                    ctx.quadraticCurveTo(t * 5 + wave, 14, t * 4 - wave, 24);
+                    ctx.strokeStyle = `hsla(${hue}, 95%, 70%, 0.65)`;
+                    ctx.stroke();
+                }
+            } else if (c.type === 'eel') {
+                // Shaffof Nurli Ilonbaliq
+                const angle = Math.atan2(c.vy, c.vx);
+                ctx.rotate(angle);
+                ctx.beginPath();
+                ctx.moveTo(c.size, 0);
+                for (let s = 0; s < 5; s++) {
+                    const sx = c.size - s * 6;
+                    const sy = Math.sin(c.phase + s * 0.9) * (s * 1.4);
+                    ctx.lineTo(sx, sy);
+                }
+                ctx.strokeStyle = `hsl(${hue}, 95%, 64%)`;
+                ctx.lineWidth = 3.5;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                // Bosh qismi
+                ctx.beginPath();
+                ctx.arc(c.size, 0, 3.8, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+            } else {
+                // Nurli Plankton
+                ctx.beginPath();
+                ctx.arc(0, 0, c.size, 0, Math.PI * 2);
+                ctx.fillStyle = `hsl(${hue}, 100%, 68%)`;
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        /* ==========================================================================
+           2. L-SISTEMA BOTANIKA BOG‘I (GENERATIVE FRACTAL FLORA)
+           ========================================================================== */
+        const botanyCanvas = document.getElementById('botany-canvas');
+        const botanyCtx = botanyCanvas.getContext('2d');
+
+        let selectedSpecies = 'tree';
+        let plantedFlora = [];
+        let bloomParticles = [];
+
+        function resizeBotanyCanvas() {
+            const rect = botanyCanvas.parentElement.getBoundingClientRect();
+            botanyCanvas.width = rect.width || 560;
+            botanyCanvas.height = rect.height || 300;
+            if (plantedFlora.length === 0) {
+                plantedFlora.push({ x: botanyCanvas.width * 0.28, species: 'tree', seed: 11, born: performance.now() - 2500 });
+                plantedFlora.push({ x: botanyCanvas.width * 0.68, species: 'coral', seed: 42, born: performance.now() - 2500 });
+            }
+        }
+
+        function selectPlantSpecies(sp) {
+            selectedSpecies = sp;
+            ['tree', 'coral', 'fern', 'alien'].forEach(key => {
+                document.getElementById(`plant-btn-${key}`).className =
+                    key === sp
+                        ? 'bio-btn-lime py-2 px-2.5 rounded-xl text-xs font-semibold'
+                        : 'bio-btn-ghost py-2 px-2.5 rounded-xl text-xs font-semibold';
+            });
+        }
+
+        botanyCanvas.addEventListener('pointerdown', (e) => {
+            const rect = botanyCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            if (plantedFlora.length >= 12) plantedFlora.shift();
+            plantedFlora.push({
+                x,
+                species: selectedSpecies,
+                seed: Math.floor(Math.random() * 1000),
+                born: performance.now()
+            });
+            playBioChime(576, 0.12);
+        });
+
+        function triggerGardenBloom() {
+            playBioChime(768, 0.22);
+            plantedFlora.forEach(p => {
+                for (let i = 0; i < 8; i++) {
+                    bloomParticles.push({
+                        x: p.x + (Math.random() - 0.5) * 60,
+                        y: botanyCanvas.height - 60 - Math.random() * 110,
+                        vx: (Math.random() - 0.5) * 1.1,
+                        vy: -0.5 - Math.random() * 1.1,
+                        alpha: 1,
+                        color: p.species === 'coral' ? '#f45bff' : p.species === 'alien' ? '#ffc857' : '#86ff6b'
+                    });
+                }
+            });
+            showBioToast('Bog‘ gulladi! Nurli sporalar havoga tarqaldi.', '#f45bff');
+        }
+
+        function clearBotanyGarden() {
+            plantedFlora = [];
+            bloomParticles = [];
+            playBioChime(288, 0.14);
+            showBioToast('Botanika bog‘i tozalandi.');
+        }
+
+        function drawFractalBranch(ctx, len, depth, maxDepth, wind, species, seed) {
+            if (depth > maxDepth || len < 3) return;
+
+            const colors = {
+                tree: ['#166534', '#22f2d8', '#86ff6b'],
+                coral: ['#86198f', '#f45bff', '#ff99e6'],
+                fern: ['#065f46', '#34d399', '#a7f3d0'],
+                alien: ['#0e7490', '#22f2d8', '#ffc857']
+            };
+            const palette = colors[species];
+            ctx.strokeStyle = depth < 2 ? palette[0] : depth < maxDepth - 1 ? palette[1] : palette[2];
+            ctx.lineWidth = Math.max(1.2, (maxDepth - depth + 1) * 1.3);
+
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -len);
+            ctx.stroke();
+
+            // Uchki gullar / sporalar
+            if (depth === maxDepth) {
+                ctx.beginPath();
+                ctx.arc(0, -len, species === 'alien' ? 4.2 : 2.6, 0, Math.PI * 2);
+                ctx.fillStyle = palette[2];
+                ctx.fill();
+            }
+
+            ctx.translate(0, -len);
+
+            const spread = species === 'coral' ? 0.48 : species === 'fern' ? 0.56 : 0.38;
+            const sway = Math.sin(performance.now() * 0.002 + depth + seed) * 0.045 * wind;
+
+            ctx.save();
+            ctx.rotate(spread + sway);
+            drawFractalBranch(ctx, len * 0.74, depth + 1, maxDepth, wind, species, seed);
+            ctx.restore();
+
+            ctx.save();
+            ctx.rotate(-spread + sway);
+            drawFractalBranch(ctx, len * 0.74, depth + 1, maxDepth, wind, species, seed);
+            ctx.restore();
+
+            if (species === 'alien' && depth === 2) {
+                ctx.save();
+                ctx.rotate(sway * 1.4);
+                drawFractalBranch(ctx, len * 0.68, depth + 1, maxDepth, wind, species, seed);
+                ctx.restore();
+            }
+        }
+
+        function animateBotanyLoop() {
+            const w = botanyCanvas.width;
+            const h = botanyCanvas.height;
+            botanyCtx.clearRect(0, 0, w, h);
+
+            // Organik tuproq qatlami
+            const groundGrad = botanyCtx.createLinearGradient(0, h - 26, 0, h);
+            groundGrad.addColorStop(0, 'rgba(134, 255, 107, 0.22)');
+            groundGrad.addColorStop(1, 'rgba(4, 25, 22, 0.95)');
+            botanyCtx.fillStyle = groundGrad;
+            botanyCtx.fillRect(0, h - 22, w, 22);
+
+            const growthSlider = parseInt(document.getElementById('botany-growth-slider').value) / 100;
+            const wind = parseFloat(document.getElementById('botany-wind-slider').value);
+
+            plantedFlora.forEach(p => {
+                const ageProgress = Math.min(1, (performance.now() - p.born) / 1800);
+                const totalScale = ageProgress * growthSlider;
+                const baseLen = (p.species === 'fern' ? 42 : 52) * totalScale;
+
+                botanyCtx.save();
+                botanyCtx.translate(p.x, h - 18);
+                drawFractalBranch(botanyCtx, baseLen, 1, 5, wind, p.species, p.seed);
+                botanyCtx.restore();
+            });
+
+            // Gullash sporalari
+            for (let i = bloomParticles.length - 1; i >= 0; i--) {
+                const bp = bloomParticles[i];
+                bp.x += bp.vx + Math.sin(performance.now() * 0.004 + i) * 0.3 * wind;
+                bp.y += bp.vy;
+                bp.alpha -= 0.012;
+                if (bp.alpha <= 0) {
+                    bloomParticles.splice(i, 1);
+                    continue;
+                }
+                botanyCtx.beginPath();
+                botanyCtx.arc(bp.x, bp.y, 3, 0, Math.PI * 2);
+                botanyCtx.fillStyle = bp.color;
+                botanyCtx.globalAlpha = bp.alpha;
+                botanyCtx.fill();
+            }
+            botanyCtx.globalAlpha = 1;
+
+            requestAnimationFrame(animateBotanyLoop);
+        }
+
+        /* ==========================================================================
+           3. BIO-CHASTOTA VA TABIAT SINTEZATORI (WEB AUDIO API)
+           ========================================================================== */
+        let audioCtx = null;
+        let masterAmbientOn = false;
+        let ambientNodes = null;
+        let seqRunning = false;
+        let seqTimer = null;
+        let seqStep = 0;
+        let blobEnergy = 0;
+
+        // 432 Hz Pentatonik Bio-Rezonans chastotalari
+        const SPORE_NOTES = [
+            { name: 'Do', freq: 256.87, color: '#22f2d8' },
+            { name: 'Re', freq: 288.33, color: '#4ade80' },
+            { name: 'Mi', freq: 323.63, color: '#86ff6b' },
+            { name: 'Sol', freq: 384.87, color: '#38bdf8' },
+            { name: 'Lya', freq: 432.00, color: '#c084fc' },
+            { name: 'Do2', freq: 513.74, color: '#f45bff' },
+            { name: 'Mi2', freq: 647.27, color: '#ffc857' }
+        ];
+
+        function ensureWebAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function initSporePads() {
+            const grid = document.getElementById('spore-pads-grid');
+            grid.innerHTML = SPORE_NOTES.map((n, idx) => `
+                <button id="spore-pad-${idx}" onclick="triggerSporePad(${idx})"
+                    style="background: radial-gradient(circle at 35% 35%, ${n.color}55, #031517 80%); border: 1.5px solid ${n.color}; box-shadow: 0 0 14px ${n.color}33;"
+                    class="spore-pad aspect-square flex flex-col items-center justify-center text-white font-mono text-xs font-bold">
+                    <span>${n.name}</span>
+                    <span class="text-[9px] opacity-70">${idx + 1}</span>
+                </button>
+            `).join('');
+        }
+
+        function playBioChime(freq = 432, vol = 0.16) {
+            try {
+                const ctx = ensureWebAudio();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+                gain.gain.setValueAtTime(0.001, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + 1.1);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 1.15);
+                blobEnergy = Math.min(1, blobEnergy + 0.45);
+            } catch (e) {}
+        }
+
+        function triggerSporePad(idx) {
+            const note = SPORE_NOTES[idx];
+            if (!note) return;
+            playBioChime(note.freq, 0.2);
+            const btn = document.getElementById(`spore-pad-${idx}`);
+            if (btn) {
+                btn.classList.add('active-ring');
+                setTimeout(() => btn.classList.remove('active-ring'), 220);
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+            const num = parseInt(e.key);
+            if (num >= 1 && num <= 7) triggerSporePad(num - 1);
+        });
+
+        function setupAmbientSoundscapeNodes() {
+            if (ambientNodes) return;
+            const ctx = ensureWebAudio();
+
+            // Uzluksiz tabiat shovqini buferi (Yomg'ir, Okean va Shamol uchun)
+            const bufferSize = ctx.sampleRate * 3;
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let lastOut = 0;
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                data[i] = (lastOut + 0.04 * white) / 1.04;
+                lastOut = data[i];
+                data[i] *= 2.8;
+            }
+
+            function createFilteredChannel(type, freq, q) {
+                const src = ctx.createBufferSource();
+                src.buffer = buffer;
+                src.loop = true;
+
+                const filter = ctx.createBiquadFilter();
+                filter.type = type;
+                filter.frequency.value = freq;
+                filter.Q.value = q;
+
+                const gain = ctx.createGain();
+                gain.gain.value = 0;
+
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                src.start();
+                return gain;
+            }
+
+            ambientNodes = {
+                rainGain: createFilteredChannel('highpass', 1800, 0.7),
+                oceanGain: createFilteredChannel('lowpass', 240, 1.2),
+                windGain: createFilteredChannel('bandpass', 520, 2.5)
+            };
+        }
+
+        function toggleAmbientAudio() {
+            masterAmbientOn = !masterAmbientOn;
+            const icon = document.getElementById('ambient-master-icon');
+            const label = document.getElementById('ambient-master-label');
+
+            if (masterAmbientOn) {
+                setupAmbientSoundscapeNodes();
+                if (document.getElementById('mix-ocean').value == 0) {
+                    document.getElementById('mix-ocean').value = 45;
+                    document.getElementById('mix-rain').value = 25;
+                }
+                updateAmbientMixer();
+                icon.textContent = '🔊';
+                label.textContent = 'Tabiat Tovushlari: Yoniq';
+                showBioToast('Chuqur okean va tabiat akustikasi faollashdi.', '#22f2d8');
+            } else {
+                if (ambientNodes) {
+                    ambientNodes.rainGain.gain.value = 0;
+                    ambientNodes.oceanGain.gain.value = 0;
+                    ambientNodes.windGain.gain.value = 0;
+                }
+                icon.textContent = '🔇';
+                label.textContent = 'Tabiat Tovushlari: O‘chiq';
+            }
+        }
+
+        function updateAmbientMixer() {
+            const rain = parseInt(document.getElementById('mix-rain').value);
+            const ocean = parseInt(document.getElementById('mix-ocean').value);
+            const wind = parseInt(document.getElementById('mix-wind').value);
+            const chime = parseInt(document.getElementById('mix-chime').value);
+
+            document.getElementById('mix-rain-val').textContent = rain + '%';
+            document.getElementById('mix-ocean-val').textContent = ocean + '%';
+            document.getElementById('mix-wind-val').textContent = wind + '%';
+            document.getElementById('mix-chime-val').textContent = chime + '%';
+
+            if (!masterAmbientOn && (rain > 0 || ocean > 0 || wind > 0)) {
+                masterAmbientOn = true;
+                document.getElementById('ambient-master-icon').textContent = '🔊';
+                document.getElementById('ambient-master-label').textContent = 'Tabiat Tovushlari: Yoniq';
+            }
+
+            if (masterAmbientOn) {
+                setupAmbientSoundscapeNodes();
+                ambientNodes.rainGain.gain.value = (rain / 100) * 0.16;
+                ambientNodes.oceanGain.gain.value = (ocean / 100) * 0.35;
+                ambientNodes.windGain.gain.value = (wind / 100) * 0.22;
+            }
+        }
+
+        // Kristall qo'ng'iroqlar tasodifiy sadolari
+        setInterval(() => {
+            const chimeVol = parseInt(document.getElementById('mix-chime').value);
+            if (chimeVol > 0 && Math.random() < (chimeVol / 100) * 0.55) {
+                const randNote = SPORE_NOTES[Math.floor(Math.random() * SPORE_NOTES.length)];
+                playBioChime(randNote.freq * 2, (chimeVol / 100) * 0.1);
+            }
+        }, 1200);
+
+        function toggleBioSequencer() {
+            seqRunning = !seqRunning;
+            const btn = document.getElementById('seq-play-btn');
+            if (seqRunning) {
+                btn.textContent = '⏹ Bio-Ritmni To‘xtatish';
+                btn.className = 'bio-btn-magenta px-3.5 py-2 rounded-xl text-xs font-semibold';
+                const pattern = [0, 2, 4, 5, 4, 2, 1, 3];
+                seqTimer = setInterval(() => {
+                    const padIdx = pattern[seqStep % pattern.length];
+                    triggerSporePad(padIdx);
+                    seqStep++;
+                }, 460);
+            } else {
+                clearInterval(seqTimer);
+                btn.textContent = '▶ Bio-Ritmni Yoqish';
+                btn.className = 'bio-btn-cyan px-3.5 py-2 rounded-xl text-xs font-semibold';
+            }
+        }
+
+        // Organik Audio Blob Vizualizatori
+        const blobCanvas = document.getElementById('audio-blob-canvas');
+        const blobCtx = blobCanvas.getContext('2d');
+
+        function renderAudioBlobLoop() {
+            const rect = blobCanvas.parentElement.getBoundingClientRect();
+            if (blobCanvas.width !== rect.width) {
+                blobCanvas.width = rect.width || 540;
+                blobCanvas.height = rect.height || 135;
+            }
+            const w = blobCanvas.width;
+            const h = blobCanvas.height;
+            blobCtx.clearRect(0, 0, w, h);
+
+            blobEnergy *= 0.93;
+            const ambientBoost = (
+                parseInt(document.getElementById('mix-ocean').value) +
+                parseInt(document.getElementById('mix-rain').value)
+            ) / 400;
+            const amp = 14 + (blobEnergy + ambientBoost) * 28;
+            const t = performance.now() * 0.0035;
+
+            // 2 qatlamli organik to'lqin membranasi
+            ['rgba(34, 242, 216, 0.35)', 'rgba(244, 91, 255, 0.28)'].forEach((strokeColor, layer) => {
+                blobCtx.beginPath();
+                for (let x = 0; x <= w; x += 8) {
+                    const norm = x / w;
+                    const envelope = Math.sin(norm * Math.PI);
+                    const y = h / 2 + Math.sin(norm * 10 + t + layer * 1.6) * amp * envelope;
+                    if (x === 0) blobCtx.moveTo(x, y);
+                    else blobCtx.lineTo(x, y);
+                }
+                blobCtx.strokeStyle = strokeColor;
+                blobCtx.lineWidth = 3;
+                blobCtx.stroke();
+            });
+
+            requestAnimationFrame(renderAudioBlobLoop);
+        }
+
+        /* ==========================================================================
+           4. GENETIK KOD & MUTATSIYA LABORATORIYASI (CELL MUTATOR & CATALOG)
+           ========================================================================== */
+        const microCanvas = document.getElementById('microscope-canvas');
+        const microCtx = microCanvas.getContext('2d');
+        const CATALOG_KEY = 'terrarium_bio_catalog_v1';
+
+        function updateGeneLabels() {
+            const m = document.getElementById('gene-membrane').value;
+            const g = document.getElementById('gene-glow').value;
+            const d = document.getElementById('gene-mitosis').value;
+            const s = document.getElementById('gene-symmetry').value;
+
+            document.getElementById('gene-membrane-val').textContent = m + '%';
+            document.getElementById('gene-glow-val').textContent = g + '%';
+            document.getElementById('gene-mitosis-val').textContent = d + '%';
+            document.getElementById('gene-symmetry-val').textContent = s + ' qirrali';
+            document.getElementById('dna-code-tag').textContent = `DNK: M${m}-G${g}-D${d}-S${s}`;
+        }
+
+        function randomizeCellGenes() {
+            document.getElementById('gene-membrane').value = 20 + Math.floor(Math.random() * 75);
+            document.getElementById('gene-glow').value = 25 + Math.floor(Math.random() * 75);
+            document.getElementById('gene-mitosis').value = 10 + Math.floor(Math.random() * 85);
+            document.getElementById('gene-symmetry').value = 3 + Math.floor(Math.random() * 10);
+            updateGeneLabels();
+            playBioChime(480, 0.14);
+            showBioToast('Genetik kod mutatsiyaga uchradi!', '#22f2d8');
+        }
+
+        function renderMicroscopeLoop() {
+            const rect = microCanvas.parentElement.getBoundingClientRect();
+            if (microCanvas.width !== rect.width) {
+                microCanvas.width = rect.width || 420;
+                microCanvas.height = rect.height || 300;
+            }
+            const w = microCanvas.width;
+            const h = microCanvas.height;
+            microCtx.clearRect(0, 0, w, h);
+
+            // Mikroskop o'lchov to'ri
+            microCtx.strokeStyle = 'rgba(34, 242, 216, 0.08)';
+            microCtx.lineWidth = 1;
+            microCtx.beginPath();
+            microCtx.arc(w / 2, h / 2, Math.min(w, h) * 0.42, 0, Math.PI * 2);
+            microCtx.stroke();
+
+            const membrane = parseInt(document.getElementById('gene-membrane').value);
+            const glow = parseInt(document.getElementById('gene-glow').value);
+            const mitosis = parseInt(document.getElementById('gene-mitosis').value);
+            const symmetry = parseInt(document.getElementById('gene-symmetry').value);
+
+            const t = performance.now() * (0.0015 + mitosis * 0.00005);
+            const splitOffset = Math.sin(t) * (mitosis * 0.36);
+
+            // Mitoz (hujayra bo'linishi) uchun 1 yoki 2 markaz
+            const centers = mitosis > 25 ? [w / 2 - splitOffset, w / 2 + splitOffset] : [w / 2];
+
+            centers.forEach((cx, idx) => {
+                const cy = h / 2 + Math.cos(t + idx) * 6;
+                const baseRadius = 56 - (mitosis > 55 ? 8 : 0);
+
+                microCtx.save();
+                microCtx.translate(cx, cy);
+
+                // Tashqi organik membrana
+                microCtx.beginPath();
+                const steps = 72;
+                for (let i = 0; i <= steps; i++) {
+                    const ang = (i / steps) * Math.PI * 2;
+                    const wave = Math.sin(ang * symmetry + t * 2.2) * (6 + membrane * 0.08);
+                    const r = baseRadius + wave;
+                    const px = Math.cos(ang) * r;
+                    const py = Math.sin(ang) * r;
+                    if (i === 0) microCtx.moveTo(px, py);
+                    else microCtx.lineTo(px, py);
+                }
+                microCtx.closePath();
+
+                const hue = 155 + symmetry * 12;
+                microCtx.fillStyle = `hsla(${hue}, 85%, 50%, 0.22)`;
+                microCtx.shadowColor = `hsl(${hue}, 100%, 60%)`;
+                microCtx.shadowBlur = glow * 0.35;
+                microCtx.fill();
+
+                microCtx.lineWidth = 2 + membrane * 0.05;
+                microCtx.strokeStyle = `hsl(${hue}, 95%, 65%)`;
+                microCtx.stroke();
+
+                // Ichki yadro (Nucleus)
+                microCtx.beginPath();
+                microCtx.arc(0, 0, 14 + (glow * 0.08), 0, Math.PI * 2);
+                microCtx.fillStyle = `hsla(${(hue + 90) % 360}, 100%, 72%, ${0.45 + glow * 0.005})`;
+                microCtx.fill();
+
+                microCtx.restore();
+            });
+
+            requestAnimationFrame(renderMicroscopeLoop);
+        }
+
+        function getBioCatalog() {
+            try {
+                const raw = localStorage.getItem(CATALOG_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return [
+                { id: 1, name: 'Lumina Abyssalis', m: 55, g: 85, d: 35, s: 6 },
+                { id: 2, name: 'Flora Octo-Nova', m: 40, g: 70, d: 75, s: 8 }
+            ];
+        }
+
+        function saveSpeciesToCatalog() {
+            const nameInput = document.getElementById('species-name-input');
+            const name = nameInput.value.trim() || `Organizm-${Math.floor(100 + Math.random() * 899)}`;
+            const list = getBioCatalog();
+            list.unshift({
+                id: Date.now(),
+                name,
+                m: parseInt(document.getElementById('gene-membrane').value),
+                g: parseInt(document.getElementById('gene-glow').value),
+                d: parseInt(document.getElementById('gene-mitosis').value),
+                s: parseInt(document.getElementById('gene-symmetry').value)
+            });
+            localStorage.setItem(CATALOG_KEY, JSON.stringify(list));
+            nameInput.value = '';
+            renderBioCatalog();
+            playBioChime(648, 0.16);
+            showBioToast(`«${name}» turi Bio-Katalogga muhrlandi!`, '#86ff6b');
+        }
+
+        function loadSpeciesFromCatalog(id) {
+            const item = getBioCatalog().find(x => x.id === id);
+            if (!item) return;
+            document.getElementById('gene-membrane').value = item.m;
+            document.getElementById('gene-glow').value = item.g;
+            document.getElementById('gene-mitosis').value = item.d;
+            document.getElementById('gene-symmetry').value = item.s;
+            updateGeneLabels();
+            playBioChime(514, 0.12);
+            showBioToast(`«${item.name}» mikroskopga yuklandi.`);
+        }
+
+        function deleteSpeciesFromCatalog(e, id) {
+            e.stopPropagation();
+            const list = getBioCatalog().filter(x => x.id !== id);
+            localStorage.setItem(CATALOG_KEY, JSON.stringify(list));
+            renderBioCatalog();
+        }
+
+        function renderBioCatalog() {
+            const box = document.getElementById('bio-catalog-list');
+            const list = getBioCatalog();
+            document.getElementById('catalog-count-badge').textContent = `${list.length} ta tur`;
+
+            if (list.length === 0) {
+                box.innerHTML = `<div class="text-xs text-[#6ea8a1] text-center py-8">Hali turlar saqlanmagan.</div>`;
+                return;
+            }
+
+            box.innerHTML = list.map(sp => `
+                <div onclick="loadSpeciesFromCatalog(${sp.id})" class="p-2.5 rounded-xl bg-[#020d0e] border border-[#22f2d8]/25 hover:border-[#86ff6b] cursor-pointer transition flex items-center justify-between gap-2">
+                    <div>
+                        <div class="text-xs font-bold text-white">${sp.name}</div>
+                        <div class="text-[10px] font-mono text-[#22f2d8]">M:${sp.m}% • Y:${sp.g}% • ${sp.s} qirra</div>
+                    </div>
+                    <button onclick="deleteSpeciesFromCatalog(event, ${sp.id})" class="text-xs text-[#6ea8a1] hover:text-rose-400 px-1">✕</button>
+                </div>
+            `).join('');
+        }
+
+        /* ==========================================================================
+           5. EKOTIZIM KUZATUV JURNALI (LOCALSTORAGE FIELD LOGS)
+           ========================================================================== */
+        const JOURNAL_KEY = 'terrarium_field_journal_v1';
+        let activeJournalFilter = 'Barchasi';
+
+        const DEFAULT_LOGS = [
+            {
+                id: 101,
+                category: 'Fauna',
+                note: 'Nurli meduzalar yashil plankton ozuqasini iste’mol qilgach, biolyuminestsent nurlanishi ikki baravar kuchaydi.',
+                time: '14:20'
+            },
+            {
+                id: 102,
+                category: 'Flora',
+                note: 'L-Sistema marjonlari suv oqimi kuchayganda ham sinmasdan moslashuvchan tebranish hosil qilmoqda.',
+                time: '15:05'
+            },
+            {
+                id: 103,
+                category: 'Anomaliya',
+                note: '432 Hz chastotali kristall to‘lqinlar hujayra mitoz jarayonini barqarorlashtirishi aniqlandi.',
+                time: '16:40'
+            }
+        ];
+
+        function getJournalLogs() {
+            try {
+                const raw = localStorage.getItem(JOURNAL_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return DEFAULT_LOGS;
+        }
+
+        function saveJournalLogs(logs) {
+            localStorage.setItem(JOURNAL_KEY, JSON.stringify(logs));
+            renderJournalLogs();
+        }
+
+        function addJournalObservation(e) {
+            e.preventDefault();
+            const cat = document.getElementById('log-category-select').value;
+            const input = document.getElementById('log-note-input');
+            const note = input.value.trim();
+            if (!note) return;
+
+            const now = new Date();
+            const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const logs = getJournalLogs();
+            logs.unshift({ id: Date.now(), category: cat, note, time });
+            input.value = '';
+            saveJournalLogs(logs);
+            playBioChime(576, 0.14);
+            showBioToast('Yangi kuzatuv qayd etildi!', '#86ff6b');
+        }
+
+        function deleteJournalLog(id) {
+            const logs = getJournalLogs().filter(l => l.id !== id);
+            saveJournalLogs(logs);
+        }
+
+        function setJournalFilter(cat) {
+            activeJournalFilter = cat;
+            const buttons = document.querySelectorAll('#journal-filter-bar button');
+            buttons.forEach(btn => {
+                const isMatch = btn.textContent.includes(cat);
+                btn.className = isMatch
+                    ? 'bio-btn-cyan px-3 py-1.5 rounded-xl text-xs font-semibold'
+                    : 'bio-btn-ghost px-3 py-1.5 rounded-xl text-xs font-semibold';
+            });
+            renderJournalLogs();
+        }
+
+        function exportJournalLogs() {
+            const logs = getJournalLogs();
+            const text = logs.map(l => `[${l.time}] (${l.category}): ${l.note}`).join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            playBioChime(648, 0.12);
+            showBioToast('Barcha kuzatuv qaydlari buferga nusxalandi!', '#22f2d8');
+        }
+
+        function resetJournalLogs() {
+            saveJournalLogs(DEFAULT_LOGS);
+            playBioChime(384, 0.12);
+            showBioToast('Jurnal boshlang‘ich qaydlarga qaytarildi.');
+        }
+
+        function renderJournalLogs() {
+            const grid = document.getElementById('journal-entries-grid');
+            const logs = getJournalLogs().filter(l => activeJournalFilter === 'Barchasi' || l.category === activeJournalFilter);
+
+            if (logs.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-8 text-xs font-mono text-[#6ea8a1]">Ushbu bo‘limda hozircha kuzatuv qaydlari mavjud emas.</div>`;
+                return;
+            }
+
+            const badgeStyles = {
+                Flora: 'text-[#86ff6b] border-[#86ff6b]/40 bg-[#86ff6b]/10',
+                Fauna: 'text-[#22f2d8] border-[#22f2d8]/40 bg-[#22f2d8]/10',
+                Mikroorganizm: 'text-[#f45bff] border-[#f45bff]/40 bg-[#f45bff]/10',
+                Anomaliya: 'text-[#ffc857] border-[#ffc857]/40 bg-[#ffc857]/10'
+            };
+
+            grid.innerHTML = logs.map(item => `
+                <div class="rounded-2xl bg-[#031416]/90 border border-[#22f2d8]/25 p-4 flex flex-col justify-between gap-3 hover:border-[#22f2d8]/55 transition">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${badgeStyles[item.category] || badgeStyles.Flora}">
+                                ${item.category}
+                            </span>
+                            <div class="flex items-center gap-2 text-[11px] font-mono text-[#6ea8a1]">
+                                <span>🕒 ${item.time}</span>
+                                <button onclick="deleteJournalLog(${item.id})" class="hover:text-rose-400">✕</button>
+                            </div>
+                        </div>
+                        <p class="text-xs sm:text-sm text-[#dffaf6] leading-relaxed">${item.note}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* ==========================================================================
+           6. BARCHA SIMULYATORLARNI ISHGA TUSHIRISH
+           ========================================================================== */
+        window.addEventListener('resize', () => {
+            initBgSpores();
+            resizeAquariumCanvas();
+            resizeBotanyCanvas();
+        });
+
+        window.onload = function () {
+            initBgSpores();
+            animateBgSpores();
+
+            resizeAquariumCanvas();
+            updateAquariumEnv();
+            animateAquariumLoop();
+
+            resizeBotanyCanvas();
+            animateBotanyLoop();
+
+            initSporePads();
+            renderAudioBlobLoop();
+
+            updateGeneLabels();
+            renderMicroscopeLoop();
+            renderBioCatalog();
+
+            renderJournalLogs();
+        };
+    </script>
+</body>
+</html>
